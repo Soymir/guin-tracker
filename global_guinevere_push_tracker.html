@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="ms" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global Guinevere Push Tracker - MLBB</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Chart.js untuk Graf Perkembangan MMR -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Phosphor Icons untuk ikon moden -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        obsidian: '#0B0914',
+                        surface: '#141124',
+                        surfaceLight: '#1E1A36',
+                        amethyst: '#9333EA',
+                        violetGlow: '#A855F7',
+                        gold: '#F59E0B',
+                        goldLight: '#FCD34D',
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        /* Gaya tambahan untuk tema dark gaming Guinevere & scrollbar */
+        body {
+            background-color: #0B0914;
+            color: #F3F4F6;
+            background-image: radial-gradient(circle at top right, rgba(147, 51, 234, 0.14), transparent 40%),
+                              radial-gradient(circle at bottom left, rgba(245, 158, 11, 0.09), transparent 40%);
+            background-attachment: fixed;
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0B0914;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2E2852;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #9333EA;
+        }
+        .glass-card {
+            background: rgba(20, 17, 36, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(168, 85, 247, 0.18);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-amethyst selection:text-white">
+
+    <!-- Header & Navigasi -->
+    <header class="sticky top-0 z-40 glass-card border-b border-purple-500/20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between py-3 gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-600 to-amber-500 flex items-center justify-center shadow-lg shadow-purple-900/40 shrink-0">
+                        <i class="ph-fill ph-crown text-white text-2xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white flex items-center gap-2">
+                            Guinevere <span class="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-amber-400">Global Tracker</span>
+                        </h1>
+                        <p class="text-xs text-purple-300/80">Mobile Legends: Bang Bang • Rekod Push MMR</p>
+                    </div>
+                </div>
+
+                <!-- Tab Navigasi & Butang Rekod -->
+                <div class="flex items-center justify-between sm:justify-end gap-2">
+                    <nav class="flex bg-obsidian/80 p-1 rounded-xl border border-purple-500/20">
+                        <button type="button" onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-purple-600 text-white shadow">
+                            <i class="ph ph-chart-line-up mr-1"></i> Dashboard
+                        </button>
+                        <button type="button" onclick="switchTab('history')" id="tab-history" class="tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-gray-400 hover:text-white">
+                            <i class="ph ph-list-bullets mr-1"></i> Log Game
+                        </button>
+                        <button type="button" onclick="switchTab('data')" id="tab-data" class="tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-gray-400 hover:text-white">
+                            <i class="ph ph-database mr-1"></i> Data
+                        </button>
+                    </nav>
+
+                    <button type="button" onclick="openMatchModal()" class="px-3 sm:px-4 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:from-purple-500 hover:to-fuchsia-500 text-white text-xs sm:text-sm font-bold shadow-lg shadow-purple-700/30 transition-all active:scale-95 flex items-center gap-1.5 shrink-0">
+                        <i class="ph-bold ph-plus"></i>
+                        <span class="hidden sm:inline">Rekod Game Baru</span>
+                        <span class="sm:hidden">Rekod</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Kandungan Utama -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Notifikasi Toast -->
+        <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 px-4 py-3 rounded-xl bg-surfaceLight border border-purple-500/40 shadow-2xl text-sm font-medium text-white transition-all">
+            <i id="toast-icon" class="ph-fill ph-check-circle text-emerald-400 text-lg"></i>
+            <span id="toast-msg">Berjaya!</span>
+        </div>
+
+        <!-- ==================== SECTION: DASHBOARD ==================== -->
+        <section id="section-dashboard" class="space-y-6">
+
+            <!-- 5 Kad KPI Utama -->
+            <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+                <div class="glass-card rounded-2xl p-4 flex flex-col justify-between">
+                    <div class="flex items-center justify-between text-purple-300/70 text-xs font-medium mb-2">
+                        <span>Jumlah Game</span>
+                        <i class="ph-duotone ph-game-controller text-lg text-purple-400"></i>
+                    </div>
+                    <div class="text-2xl sm:text-3xl font-extrabold text-white" id="kpi-total-games">0</div>
+                    <div class="text-[11px] text-gray-400 mt-1" id="kpi-wl-text">0W - 0L</div>
+                </div>
+
+                <div class="glass-card rounded-2xl p-4 flex flex-col justify-between">
+                    <div class="flex items-center justify-between text-purple-300/70 text-xs font-medium mb-2">
+                        <span>Win Rate</span>
+                        <i class="ph-duotone ph-trophy text-lg text-emerald-400"></i>
+                    </div>
+                    <div class="text-2xl sm:text-3xl font-extrabold text-emerald-400" id="kpi-winrate">0.0%</div>
+                    <div class="text-[11px] text-gray-400 mt-1">Prestasi semasa</div>
+                </div>
+
+                <div class="glass-card rounded-2xl p-4 flex flex-col justify-between border-purple-500/40">
+                    <div class="flex items-center justify-between text-purple-300/70 text-xs font-medium mb-2">
+                        <span>MMR Semasa</span>
+                        <i class="ph-duotone ph-lightning text-lg text-amber-400"></i>
+                    </div>
+                    <div class="text-2xl sm:text-3xl font-extrabold text-amber-400" id="kpi-current-mmr">0</div>
+                    <div class="text-[11px] text-gray-400 mt-1" id="kpi-last-delta">Tiada rekod lagi</div>
+                </div>
+
+                <div class="glass-card rounded-2xl p-4 flex flex-col justify-between">
+                    <div class="flex items-center justify-between text-purple-300/70 text-xs font-medium mb-2">
+                        <span>MMR Tertinggi</span>
+                        <i class="ph-duotone ph-trend-up text-lg text-purple-400"></i>
+                    </div>
+                    <div class="text-2xl sm:text-3xl font-extrabold text-white" id="kpi-peak-mmr">0</div>
+                    <div class="text-[11px] text-gray-400 mt-1">Rekod peribadi</div>
+                </div>
+
+                <div class="glass-card rounded-2xl p-4 flex flex-col justify-between col-span-2 lg:col-span-1">
+                    <div class="flex items-center justify-between text-purple-300/70 text-xs font-medium mb-2">
+                        <span>Purata KDA</span>
+                        <i class="ph-duotone ph-sword text-lg text-fuchsia-400"></i>
+                    </div>
+                    <div class="text-2xl sm:text-3xl font-extrabold text-fuchsia-300" id="kpi-avg-kda">0.00</div>
+                    <div class="text-[11px] text-gray-400 mt-1" id="kpi-avg-rating">Purata Rating: 0.0</div>
+                </div>
+            </div>
+
+            <!-- Baris Tengah: Target MMR Global & Pecahan Medal (7 Medal) -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <!-- Target MMR Global -->
+                <div class="glass-card rounded-2xl p-5 lg:col-span-2 border-amber-500/20 flex flex-col justify-between">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                        <div class="flex items-center gap-2.5">
+                            <div class="p-2 rounded-lg bg-amber-500/15 text-amber-400">
+                                <i class="ph-fill ph-target text-xl"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-base font-bold text-white">Target MMR Global</h2>
+                                <p class="text-xs text-gray-400">Kemajuan menuju papan pendahulu Global Guinevere</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <label for="target-mmr-input" class="text-xs text-gray-400">Target:</label>
+                            <input type="number" id="target-mmr-input" min="1" class="w-24 px-2.5 py-1.5 rounded-lg bg-obsidian border border-purple-500/30 text-sm font-bold text-amber-400 focus:outline-none focus:border-amber-400" value="5000">
+                            <button type="button" onclick="saveTargetMMR()" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-obsidian text-xs font-bold transition-all">Simpan</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between items-end mb-2">
+                            <div>
+                                <span class="text-xs text-gray-400 block">Baki MMR Diperlukan</span>
+                                <span class="text-2xl font-extrabold text-white" id="target-remaining">5,000</span>
+                                <span class="text-xs text-amber-400 ml-1">MMR lagi</span>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-2xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-amber-400" id="target-percent">0.0%</span>
+                            </div>
+                        </div>
+                        <div class="w-full h-3.5 bg-obsidian rounded-full overflow-hidden border border-purple-500/20">
+                            <div id="target-progress-bar" class="h-full bg-gradient-to-r from-purple-600 via-fuchsia-500 to-amber-400 rounded-full transition-all duration-700" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pecahan Medal (7 Medal Baharu MLBB) -->
+                <div class="glass-card rounded-2xl p-5 flex flex-col justify-between">
+                    <h2 class="text-base font-bold text-white mb-3 flex items-center gap-2">
+                        <i class="ph-fill ph-medal text-amber-400"></i> Pecahan Medal
+                    </h2>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-2.5">
+                        <div class="bg-obsidian/70 border border-fuchsia-500/40 rounded-xl p-2.5 flex items-center justify-between shadow-sm shadow-fuchsia-900/20 col-span-2 sm:col-span-1 lg:col-span-2">
+                            <div>
+                                <div class="text-[10px] font-bold text-transparent bg-clip-text bg-gradient-to-r from-fuchsia-400 to-amber-300 uppercase tracking-wider">Supreme MVP</div>
+                                <div class="text-lg font-extrabold text-white" id="medal-supreme-mvp">0</div>
+                            </div>
+                            <i class="ph-fill ph-crown text-xl text-fuchsia-400"></i>
+                        </div>
+                        <div class="bg-obsidian/70 border border-purple-500/35 rounded-xl p-2.5 flex items-center justify-between">
+                            <div>
+                                <div class="text-[10px] font-bold text-purple-300 uppercase tracking-wider">Supreme</div>
+                                <div class="text-lg font-extrabold text-white" id="medal-supreme">0</div>
+                            </div>
+                            <i class="ph-fill ph-star text-xl text-purple-400/90"></i>
+                        </div>
+                        <div class="bg-obsidian/70 border border-amber-500/30 rounded-xl p-2.5 flex items-center justify-between">
+                            <div>
+                                <div class="text-[10px] font-bold text-amber-400 uppercase tracking-wider">MVP</div>
+                                <div class="text-lg font-extrabold text-white" id="medal-mvp">0</div>
+                            </div>
+                            <i class="ph-fill ph-crown text-xl text-amber-400/80"></i>
+                        </div>
+                        <div class="bg-obsidian/70 border border-rose-500/30 rounded-xl p-2.5 flex items-center justify-between">
+                            <div>
+                                <div class="text-[10px] font-bold text-rose-300 uppercase tracking-wider">MVP Loss</div>
+                                <div class="text-lg font-extrabold text-white" id="medal-mvp-loss">0</div>
+                            </div>
+                            <i class="ph-fill ph-shield-warning text-xl text-rose-400/80"></i>
+                        </div>
+                        <div class="bg-obsidian/70 border border-yellow-500/25 rounded-xl p-2.5 flex items-center justify-between">
+                            <div>
+                                <div class="text-[10px] font-bold text-yellow-300 uppercase tracking-wider">Gold</div>
+                                <div class="text-lg font-extrabold text-white" id="medal-gold">0</div>
+                            </div>
+                            <i class="ph-fill ph-medal text-xl text-yellow-400/80"></i>
+                        </div>
+                        <div class="bg-obsidian/70 border border-slate-400/20 rounded-xl p-2.5 flex items-center justify-between">
+                            <div>
+                                <div class="text-[10px] font-bold text-slate-300 uppercase tracking-wider">Silver</div>
+                                <div class="text-lg font-extrabold text-white" id="medal-silver">0</div>
+                            </div>
+                            <i class="ph-fill ph-medal text-xl text-slate-400/80"></i>
+                        </div>
+                        <div class="bg-obsidian/70 border border-orange-700/30 rounded-xl p-2.5 flex items-center justify-between">
+                            <div>
+                                <div class="text-[10px] font-bold text-orange-400 uppercase tracking-wider">Bronze</div>
+                                <div class="text-lg font-extrabold text-white" id="medal-bronze">0</div>
+                            </div>
+                            <i class="ph-fill ph-medal text-xl text-orange-600/80"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Graf Perkembangan MMR -->
+            <div class="glass-card rounded-2xl p-5">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h2 class="text-base font-bold text-white flex items-center gap-2">
+                            <i class="ph-bold ph-chart-line text-purple-400"></i> Graf Perkembangan MMR
+                        </h2>
+                        <p class="text-xs text-gray-400">Perubahan MMR selepas setiap perlawanan direkodkan</p>
+                    </div>
+                </div>
+                <div class="relative w-full h-64 sm:h-72">
+                    <canvas id="mmrChart"></canvas>
+                    <div id="chart-empty-state" class="absolute inset-0 flex flex-col items-center justify-center text-gray-500">
+                        <i class="ph-duotone ph-chart-line-up text-4xl mb-2 text-purple-500/40"></i>
+                        <p class="text-sm font-medium">Tiada data lagi. Rekod game pertama anda!</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== SECTION: LOG PERLAWANAN ==================== -->
+        <section id="section-history" class="hidden space-y-4">
+            <div class="glass-card rounded-2xl p-4 sm:p-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                    <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                        <i class="ph-duotone ph-scroll text-purple-400"></i> Log Perlawanan
+                    </h2>
+                    <!-- Penapis Keputusan & Medal -->
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="filter-result" onchange="renderAll()" class="px-3 py-1.5 rounded-lg bg-obsidian border border-purple-500/30 text-xs font-medium text-white focus:outline-none focus:border-purple-400">
+                            <option value="ALL">Semua Keputusan</option>
+                            <option value="WIN">WIN Sahaja</option>
+                            <option value="LOSE">LOSE Sahaja</option>
+                        </select>
+                        <select id="filter-medal" onchange="renderAll()" class="px-3 py-1.5 rounded-lg bg-obsidian border border-purple-500/30 text-xs font-medium text-white focus:outline-none focus:border-purple-400">
+                            <option value="ALL">Semua Medal</option>
+                            <option value="Supreme MVP">Supreme MVP</option>
+                            <option value="Supreme">Supreme</option>
+                            <option value="MVP">MVP</option>
+                            <option value="MVP Loss">MVP Loss</option>
+                            <option value="Gold">Gold</option>
+                            <option value="Silver">Silver</option>
+                            <option value="Bronze">Bronze</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Paparan Jadual (Desktop) -->
+                <div class="hidden md:block overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-purple-500/20 text-[11px] font-bold text-purple-300/80 uppercase tracking-wider">
+                                <th class="py-3 px-2">#</th>
+                                <th class="py-3 px-2">Tarikh</th>
+                                <th class="py-3 px-2">Keputusan</th>
+                                <th class="py-3 px-2">K / D / A</th>
+                                <th class="py-3 px-2">Rating</th>
+                                <th class="py-3 px-2">Medal</th>
+                                <th class="py-3 px-2">Lane</th>
+                                <th class="py-3 px-2">MMR (Sblm → Slps)</th>
+                                <th class="py-3 px-2">Durasi</th>
+                                <th class="py-3 px-2">Catatan</th>
+                                <th class="py-3 px-2 text-right">Tindakan</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-table-body" class="divide-y divide-purple-500/10 text-sm">
+                            <!-- Diisi oleh JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Paparan Kad (Mobile) -->
+                <div id="history-cards-container" class="md:hidden space-y-3">
+                    <!-- Diisi oleh JavaScript -->
+                </div>
+
+                <!-- Empty State -->
+                <div id="history-empty-state" class="py-12 text-center text-gray-500">
+                    <i class="ph-duotone ph-sword text-5xl mb-2 text-purple-500/30"></i>
+                    <p class="text-sm font-semibold text-gray-300">Belum ada perlawanan direkodkan</p>
+                    <p class="text-xs mt-1">Tekan butang "+ Rekod Game Baru" di atas untuk bermula.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== SECTION: DATA & SANDARAN ==================== -->
+        <section id="section-data" class="hidden space-y-4">
+            <div class="glass-card rounded-2xl p-5 sm:p-6">
+                <h2 class="text-lg font-bold text-white mb-1 flex items-center gap-2">
+                    <i class="ph-duotone ph-database text-purple-400"></i> Simpanan & Sandaran Data
+                </h2>
+                <p class="text-xs text-gray-400 mb-6">Semua rekod anda disimpan secara automatik di dalam pelayar (localStorage). Anda boleh eksport untuk sandaran atau guna di peranti lain.</p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <button type="button" onclick="exportJSON()" class="p-4 rounded-xl bg-obsidian/80 border border-purple-500/30 hover:border-purple-400 text-left transition-all group">
+                        <i class="ph-duotone ph-file-js text-2xl text-purple-400 mb-2 group-hover:scale-110 transition-transform inline-block"></i>
+                        <div class="font-bold text-sm text-white">Eksport JSON</div>
+                        <div class="text-xs text-gray-400 mt-0.5">Muat turun fail sandaran penuh</div>
+                    </button>
+
+                    <label class="p-4 rounded-xl bg-obsidian/80 border border-blue-500/30 hover:border-blue-400 text-left transition-all cursor-pointer group">
+                        <i class="ph-duotone ph-upload-simple text-2xl text-blue-400 mb-2 group-hover:scale-110 transition-transform inline-block"></i>
+                        <div class="font-bold text-sm text-white">Import JSON</div>
+                        <div class="text-xs text-gray-400 mt-0.5">Pulihkan rekod dari fail JSON</div>
+                        <input type="file" id="import-json-input" accept=".json" class="hidden" onchange="importJSON(event)">
+                    </label>
+
+                    <button type="button" onclick="exportCSV()" class="p-4 rounded-xl bg-obsidian/80 border border-emerald-500/30 hover:border-emerald-400 text-left transition-all group">
+                        <i class="ph-duotone ph-file-csv text-2xl text-emerald-400 mb-2 group-hover:scale-110 transition-transform inline-block"></i>
+                        <div class="font-bold text-sm text-white">Eksport CSV</div>
+                        <div class="text-xs text-gray-400 mt-0.5">Buka dalam Excel / Google Sheets</div>
+                    </button>
+
+                    <button type="button" onclick="openResetConfirm()" class="p-4 rounded-xl bg-obsidian/80 border border-rose-500/30 hover:border-rose-400 text-left transition-all group">
+                        <i class="ph-duotone ph-trash text-2xl text-rose-400 mb-2 group-hover:scale-110 transition-transform inline-block"></i>
+                        <div class="font-bold text-sm text-rose-300">Kosongkan Semua Data</div>
+                        <div class="text-xs text-gray-400 mt-0.5">Padam semua log secara kekal</div>
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== MODAL: TAMBAH / KEMAS KINI GAME ==================== -->
+    <div id="match-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4 overflow-y-auto">
+        <div class="glass-card w-full max-w-xl rounded-2xl border border-purple-500/40 shadow-2xl overflow-hidden my-auto">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-purple-500/20 bg-surfaceLight/50">
+                <h3 class="text-base font-bold text-white flex items-center gap-2" id="modal-title">
+                    <i class="ph-fill ph-plus-circle text-purple-400"></i> Rekod Game Baru
+                </h3>
+                <button type="button" onclick="closeMatchModal()" class="text-gray-400 hover:text-white p-1 rounded-lg">
+                    <i class="ph-bold ph-x text-lg"></i>
+                </button>
+            </div>
+
+            <form id="match-form" onsubmit="saveMatch(event)" class="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+                <input type="hidden" id="edit-id">
+
+                <!-- Keputusan & Tarikh -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-300 mb-1.5">Keputusan</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" id="btn-win" onclick="setResult('WIN')" class="py-2 rounded-xl text-sm font-extrabold border-2 transition-all border-emerald-500 bg-emerald-500/20 text-emerald-400">
+                                WIN
+                            </button>
+                            <button type="button" id="btn-lose" onclick="setResult('LOSE')" class="py-2 rounded-xl text-sm font-extrabold border-2 transition-all border-gray-700 bg-obsidian text-gray-400">
+                                LOSE
+                            </button>
+                        </div>
+                        <input type="hidden" id="input-result" value="WIN">
+                    </div>
+
+                    <div>
+                        <label for="input-date" class="block text-xs font-semibold text-gray-300 mb-1.5">Tarikh</label>
+                        <input type="date" id="input-date" required class="w-full px-3 py-2 rounded-xl bg-obsidian border border-purple-500/30 text-sm text-white focus:outline-none focus:border-purple-400">
+                    </div>
+                </div>
+
+                <!-- K / D / A dengan Live Preview -->
+                <div>
+                    <div class="flex justify-between items-center mb-1.5">
+                        <label class="text-xs font-semibold text-gray-300">K / D / A</label>
+                        <span class="text-xs font-bold text-fuchsia-400" id="live-kda">KDA: 0.00</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <input type="number" id="input-kills" min="0" placeholder="Kill" required oninput="updateLivePreviews()" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-purple-500/30 text-sm text-center font-bold text-white focus:outline-none focus:border-purple-400">
+                        <input type="number" id="input-deaths" min="0" placeholder="Death" required oninput="updateLivePreviews()" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-purple-500/30 text-sm text-center font-bold text-rose-400 focus:outline-none focus:border-rose-400">
+                        <input type="number" id="input-assists" min="0" placeholder="Assist" required oninput="updateLivePreviews()" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-purple-500/30 text-sm text-center font-bold text-emerald-400 focus:outline-none focus:border-emerald-400">
+                    </div>
+                </div>
+
+                <!-- Rating, Medal & Lane -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label for="input-rating" class="block text-xs font-semibold text-gray-300 mb-1.5">Rating</label>
+                        <input type="number" id="input-rating" step="0.1" min="0" max="20" placeholder="10.5" required oninput="autoDetectMedal()" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-purple-500/30 text-sm text-white focus:outline-none focus:border-purple-400">
+                    </div>
+                    <div>
+                        <label for="input-medal" class="block text-xs font-semibold text-gray-300 mb-1.5">Medal</label>
+                        <select id="input-medal" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-purple-500/30 text-sm text-white focus:outline-none focus:border-purple-400">
+                            <option value="Supreme MVP">Supreme MVP</option>
+                            <option value="Supreme">Supreme</option>
+                            <option value="MVP">MVP</option>
+                            <option value="MVP Loss">MVP Loss</option>
+                            <option value="Gold">Gold</option>
+                            <option value="Silver">Silver</option>
+                            <option value="Bronze">Bronze</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="input-lane" class="block text-xs font-semibold text-gray-300 mb-1.5">Role/Lane</label>
+                        <select id="input-lane" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-purple-500/30 text-sm text-white focus:outline-none focus:border-purple-400">
+                            <option value="EXP Lane">EXP Lane</option>
+                            <option value="Jungle">Jungle</option>
+                            <option value="Mid Lane">Mid Lane</option>
+                            <option value="Roam">Roam</option>
+                            <option value="Gold Lane">Gold Lane</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Kotak Semak MVP Pasukan & Petunjuk Auto-Kesan Medal -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-obsidian/70 border border-purple-500/20">
+                    <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                        <input type="checkbox" id="input-is-mvp" onchange="autoDetectMedal()" class="w-4 h-4 rounded border-purple-500/40 bg-surface text-purple-600 focus:ring-purple-500">
+                        <span class="text-xs font-semibold text-gray-200">MVP Pasukan? <span class="text-gray-400 font-normal">(Terbaik dalam pasukan)</span></span>
+                    </label>
+                    <span id="medal-auto-hint" class="text-[11px] font-medium text-purple-300">Auto-kesan: Masukkan rating</span>
+                </div>
+
+                <!-- MMR Sebelum, +/- dan Live Preview Selepas -->
+                <div class="p-3.5 rounded-xl bg-obsidian/70 border border-purple-500/20 space-y-2">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label for="input-mmr-before" class="block text-xs font-semibold text-gray-400 mb-1">MMR Sebelum</label>
+                            <input type="number" id="input-mmr-before" required oninput="updateLivePreviews()" placeholder="Contoh: 3200" class="w-full px-3 py-2 rounded-lg bg-surface border border-purple-500/30 text-sm font-bold text-white focus:outline-none focus:border-purple-400">
+                        </div>
+                        <div>
+                            <label for="input-mmr-delta" class="block text-xs font-semibold text-gray-400 mb-1">MMR (+/-)</label>
+                            <input type="number" id="input-mmr-delta" required oninput="updateLivePreviews()" placeholder="Cth: 25 atau -18" class="w-full px-3 py-2 rounded-lg bg-surface border border-purple-500/30 text-sm font-bold text-amber-400 focus:outline-none focus:border-amber-400">
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center pt-1 text-xs">
+                        <span class="text-gray-400">Anggaran MMR Selepas:</span>
+                        <span id="live-mmr-after" class="text-sm font-extrabold text-amber-400">0</span>
+                    </div>
+                </div>
+
+                <!-- Durasi & Catatan -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label for="input-duration" class="block text-xs font-semibold text-gray-300 mb-1.5">Durasi</label>
+                        <input type="text" id="input-duration" placeholder="14:20" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-purple-500/30 text-sm text-white focus:outline-none focus:border-purple-400">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label for="input-note" class="block text-xs font-semibold text-gray-300 mb-1.5">Catatan (Pilihan)</label>
+                        <input type="text" id="input-note" placeholder="Cth: Comeback padu, musuh ban Chou" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-purple-500/30 text-sm text-white focus:outline-none focus:border-purple-400">
+                    </div>
+                </div>
+
+                <!-- Muat naik Screenshot (Pratonton sesi sahaja) -->
+                <div>
+                    <label class="block text-xs font-semibold text-gray-300 mb-1.5">Tangkap Layar Result (Pilihan)</label>
+                    <div class="flex items-center gap-3">
+                        <label class="px-3 py-2 rounded-xl bg-obsidian border border-dashed border-purple-500/40 hover:border-purple-400 text-xs text-purple-300 cursor-pointer flex items-center gap-2 transition-all">
+                            <i class="ph ph-image text-base"></i> Pilih Gambar
+                            <input type="file" id="input-screenshot" accept="image/*" class="hidden" onchange="previewScreenshot(event)">
+                        </label>
+                        <span class="text-[11px] text-gray-500">Pratonton sesi sahaja (tidak penuhkan localStorage).</span>
+                    </div>
+                    <div id="screenshot-preview-container" class="hidden mt-2 relative rounded-xl overflow-hidden border border-purple-500/30 max-h-40">
+                        <img id="screenshot-preview" src="" alt="Preview" class="w-full h-auto object-contain bg-black">
+                        <button type="button" onclick="clearScreenshotPreview()" class="absolute top-2 right-2 p-1 rounded-full bg-black/70 text-white hover:bg-rose-600 text-xs">
+                            <i class="ph-bold ph-x"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Butang Hantar -->
+                <div class="flex justify-end gap-2 pt-2 border-t border-purple-500/20">
+                    <button type="button" onclick="closeMatchModal()" class="px-4 py-2 rounded-xl bg-obsidian border border-gray-700 text-sm font-semibold text-gray-300 hover:text-white">Batal</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:from-purple-500 hover:to-fuchsia-500 text-white text-sm font-bold shadow-lg shadow-purple-700/30">
+                        Simpan Rekod
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: PENGESAHAN (DELETE / RESET) ==================== -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="glass-card w-full max-w-sm rounded-2xl border border-rose-500/40 p-5 text-center shadow-2xl">
+            <div class="w-12 h-12 rounded-full bg-rose-500/15 text-rose-400 flex items-center justify-center mx-auto mb-3">
+                <i class="ph-fill ph-warning text-2xl"></i>
+            </div>
+            <h3 class="text-base font-bold text-white mb-1" id="confirm-title">Padam Rekod?</h3>
+            <p class="text-xs text-gray-400 mb-5" id="confirm-desc">Tindakan ini tidak boleh dikembalikan.</p>
+            <div class="flex justify-center gap-2">
+                <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl bg-obsidian border border-gray-700 text-xs font-semibold text-gray-300 hover:text-white">Batal</button>
+                <button type="button" id="confirm-action-btn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">Ya, Padam</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Skrip Logik Aplikasi -->
+    <script>
+        // Kunci localStorage
+        const STORAGE_KEY_MATCHES = 'guinevere_tracker_matches_v1';
+        const STORAGE_KEY_TARGET = 'guinevere_tracker_target_v1';
+
+        // State Aplikasi (Bermula kosong tanpa data contoh)
+        let matches = [];
+        try {
+            const saved = localStorage.getItem(STORAGE_KEY_MATCHES);
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                if (Array.isArray(parsed)) matches = parsed;
+            }
+        } catch (err) {
+            matches = [];
+        }
+
+        let targetMMR = parseInt(localStorage.getItem(STORAGE_KEY_TARGET), 10) || 5000;
+        let mmrChartInstance = null;
+        let confirmCallback = null;
+
+        // Inisialisasi apabila halaman siap dimuatkan
+        window.onload = function() {
+            document.getElementById('target-mmr-input').value = targetMMR;
+            renderAll();
+        };
+
+        // Fungsi Tukar Tab
+        function switchTab(tabName) {
+            ['dashboard', 'history', 'data'].forEach(t => {
+                document.getElementById(`section-${t}`).classList.add('hidden');
+                const btn = document.getElementById(`tab-${t}`);
+                btn.classList.remove('bg-purple-600', 'text-white', 'shadow');
+                btn.classList.add('text-gray-400');
+            });
+
+            document.getElementById(`section-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            activeBtn.classList.add('bg-purple-600', 'text-white', 'shadow');
+            activeBtn.classList.remove('text-gray-400');
+
+            if (tabName === 'dashboard') {
+                renderChart();
+            }
+        }
+
+        // Notifikasi Toast
+        function showToast(msg, isError = false) {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toast-icon');
+            document.getElementById('toast-msg').textContent = msg;
+
+            icon.className = isError
+                ? 'ph-fill ph-warning-circle text-rose-400 text-lg'
+                : 'ph-fill ph-check-circle text-emerald-400 text-lg';
+
+            toast.classList.remove('hidden');
+            toast.classList.add('flex');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex');
+            }, 3000);
+        }
+
+        // Simpan Target MMR
+        function saveTargetMMR() {
+            const val = parseInt(document.getElementById('target-mmr-input').value, 10);
+            if (!val || val <= 0) {
+                showToast('Masukkan nilai target MMR yang sah.', true);
+                return;
+            }
+            targetMMR = val;
+            localStorage.setItem(STORAGE_KEY_TARGET, targetMMR);
+            renderAll();
+            showToast(`Target MMR dikemas kini kepada ${targetMMR.toLocaleString()}!`);
+        }
+
+        // Kira KDA
+        function calcKDA(k, d, a) {
+            return ((Number(k) + Number(a)) / Math.max(1, Number(d))).toFixed(2);
+        }
+
+        // Simpan data ke localStorage
+        function persistData() {
+            try {
+                localStorage.setItem(STORAGE_KEY_MATCHES, JSON.stringify(matches));
+            } catch (e) {
+                showToast('Ralat menyimpan data ke localStorage.', true);
+            }
+        }
+
+        // Render Semua Bahagian
+        function renderAll() {
+            renderKPIs();
+            renderChart();
+            renderHistory();
+        }
+
+        // Render Kad KPI, Pecahan 7 Medal & Target Progress
+        function renderKPIs() {
+            const total = matches.length;
+            const wins = matches.filter(m => m.result === 'WIN').length;
+            const losses = total - wins;
+            const winrate = total > 0 ? ((wins / total) * 100).toFixed(1) : '0.0';
+
+            const currentMMR = total > 0 ? matches[total - 1].mmrAfter : 0;
+            const peakMMR = total > 0 ? Math.max(...matches.map(m => m.mmrAfter)) : 0;
+            const lastDelta = total > 0 ? matches[total - 1].mmrDelta : 0;
+
+            const totalK = matches.reduce((s, m) => s + Number(m.kills), 0);
+            const totalD = matches.reduce((s, m) => s + Number(m.deaths), 0);
+            const totalA = matches.reduce((s, m) => s + Number(m.assists), 0);
+            const avgKDA = total > 0 ? calcKDA(totalK, totalD, totalA) : '0.00';
+            const avgRating = total > 0 ? (matches.reduce((s, m) => s + Number(m.rating), 0) / total).toFixed(1) : '0.0';
+
+            // Pecahan 7 Medal
+            const supremeMvp = matches.filter(m => m.medal === 'Supreme MVP').length;
+            const supreme = matches.filter(m => m.medal === 'Supreme').length;
+            const mvp = matches.filter(m => m.medal === 'MVP').length;
+            const mvpLoss = matches.filter(m => m.medal === 'MVP Loss').length;
+            const gold = matches.filter(m => m.medal === 'Gold').length;
+            const silver = matches.filter(m => m.medal === 'Silver').length;
+            const bronze = matches.filter(m => m.medal === 'Bronze').length;
+
+            document.getElementById('kpi-total-games').textContent = total;
+            document.getElementById('kpi-wl-text').textContent = `${wins}W - ${losses}L`;
+            document.getElementById('kpi-winrate').textContent = `${winrate}%`;
+            document.getElementById('kpi-current-mmr').textContent = currentMMR.toLocaleString();
+            document.getElementById('kpi-peak-mmr').textContent = peakMMR.toLocaleString();
+            document.getElementById('kpi-avg-kda').textContent = avgKDA;
+            document.getElementById('kpi-avg-rating').textContent = `Purata Rating: ${avgRating}`;
+
+            const deltaEl = document.getElementById('kpi-last-delta');
+            if (total === 0) {
+                deltaEl.textContent = 'Tiada rekod lagi';
+                deltaEl.className = 'text-[11px] text-gray-400 mt-1';
+            } else {
+                deltaEl.textContent = `Game terakhir: ${lastDelta >= 0 ? '+' : ''}${lastDelta} MMR`;
+                deltaEl.className = `text-[11px] font-bold mt-1 ${lastDelta >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+            }
+
+            document.getElementById('medal-supreme-mvp').textContent = supremeMvp;
+            document.getElementById('medal-supreme').textContent = supreme;
+            document.getElementById('medal-mvp').textContent = mvp;
+            document.getElementById('medal-mvp-loss').textContent = mvpLoss;
+            document.getElementById('medal-gold').textContent = gold;
+            document.getElementById('medal-silver').textContent = silver;
+            document.getElementById('medal-bronze').textContent = bronze;
+
+            // Progress Target MMR
+            const remaining = Math.max(0, targetMMR - currentMMR);
+            const pct = targetMMR > 0 ? Math.min(100, Math.max(0, (currentMMR / targetMMR) * 100)) : 0;
+            document.getElementById('target-remaining').textContent = remaining.toLocaleString();
+            document.getElementById('target-percent').textContent = `${pct.toFixed(1)}%`;
+            document.getElementById('target-progress-bar').style.width = `${pct}%`;
+        }
+
+        // Render Graf Perkembangan MMR (Chart.js)
+        function renderChart() {
+            const emptyState = document.getElementById('chart-empty-state');
+            const canvas = document.getElementById('mmrChart');
+            const ctx = canvas.getContext('2d');
+
+            if (mmrChartInstance) {
+                mmrChartInstance.destroy();
+            }
+
+            if (matches.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            const labels = matches.map((_, idx) => `G${idx + 1}`);
+            const dataPoints = matches.map(m => m.mmrAfter);
+
+            const gradient = ctx.createLinearGradient(0, 0, 0, 260);
+            gradient.addColorStop(0, 'rgba(168, 85, 247, 0.45)');
+            gradient.addColorStop(1, 'rgba(168, 85, 247, 0.0)');
+
+            mmrChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'MMR Selepas Game',
+                        data: dataPoints,
+                        borderColor: '#A855F7',
+                        backgroundColor: gradient,
+                        borderWidth: 3,
+                        pointBackgroundColor: matches.map(m => m.result === 'WIN' ? '#10B981' : '#F43F5E'),
+                        pointBorderColor: '#0B0914',
+                        pointBorderWidth: 2,
+                        pointRadius: 5,
+                        pointHoverRadius: 7,
+                        fill: true,
+                        tension: 0.35
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#141124',
+                            titleColor: '#F3F4F6',
+                            bodyColor: '#FCD34D',
+                            borderColor: 'rgba(168, 85, 247, 0.4)',
+                            borderWidth: 1,
+                            padding: 10,
+                            callbacks: {
+                                label: function(context) {
+                                    const m = matches[context.dataIndex];
+                                    return `MMR: ${m.mmrAfter} (${m.mmrDelta >= 0 ? '+' : ''}${m.mmrDelta}) • ${m.result} • ${m.medal}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                            ticks: { color: '#9CA3AF', font: { size: 11 } }
+                        },
+                        y: {
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                            ticks: { color: '#9CA3AF', font: { size: 11 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Badge Medal Helper (7 Medal Baharu)
+        function getMedalBadge(medal) {
+            const styles = {
+                'Supreme MVP': 'bg-gradient-to-r from-fuchsia-500/25 to-amber-500/25 text-fuchsia-200 border-fuchsia-400/50 shadow-sm shadow-fuchsia-900/30',
+                'Supreme': 'bg-purple-500/20 text-purple-300 border-purple-400/40',
+                'MVP': 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+                'MVP Loss': 'bg-rose-500/20 text-rose-300 border-rose-500/40',
+                'Gold': 'bg-yellow-500/15 text-yellow-300 border-yellow-500/30',
+                'Silver': 'bg-slate-400/15 text-slate-300 border-slate-400/30',
+                'Bronze': 'bg-orange-700/20 text-orange-400 border-orange-700/40'
+            };
+            return `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold border whitespace-nowrap ${styles[medal] || 'bg-slate-700/30 text-gray-300 border-gray-600'}">${medal}</span>`;
+        }
+
+        // Render Log Perlawanan (Jadual Desktop & Kad Mobile)
+        function renderHistory() {
+            const filterRes = document.getElementById('filter-result').value;
+            const filterMed = document.getElementById('filter-medal').value;
+
+            const filtered = matches
+                .map((m, i) => ({ ...m, gameNum: i + 1 }))
+                .filter(m => (filterRes === 'ALL' || m.result === filterRes))
+                .filter(m => (filterMed === 'ALL' || m.medal === filterMed))
+                .reverse();
+
+            const tbody = document.getElementById('history-table-body');
+            const cards = document.getElementById('history-cards-container');
+            const emptyState = document.getElementById('history-empty-state');
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                cards.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            // Paparan Desktop
+            tbody.innerHTML = filtered.map(m => {
+                const isWin = m.result === 'WIN';
+                const deltaClass = m.mmrDelta >= 0 ? 'text-emerald-400' : 'text-rose-400';
+                return `
+                    <tr class="hover:bg-surfaceLight/40 transition-colors">
+                        <td class="py-3 px-2 font-bold text-gray-400 text-xs">#${m.gameNum}</td>
+                        <td class="py-3 px-2 text-xs text-gray-300 whitespace-nowrap">${m.date}</td>
+                        <td class="py-3 px-2">
+                            <span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold ${isWin ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-rose-500/20 text-rose-400 border border-rose-500/30'}">
+                                ${m.result}
+                            </span>
+                        </td>
+                        <td class="py-3 px-2 whitespace-nowrap">
+                            <div class="font-bold text-white text-xs">${m.kills}/${m.deaths}/${m.assists}</div>
+                            <div class="text-[10px] text-fuchsia-400">KDA ${calcKDA(m.kills, m.deaths, m.assists)}</div>
+                        </td>
+                        <td class="py-3 px-2 font-bold text-amber-300 text-xs">${Number(m.rating).toFixed(1)}</td>
+                        <td class="py-3 px-2">${getMedalBadge(m.medal)}</td>
+                        <td class="py-3 px-2 text-xs text-gray-300 whitespace-nowrap">${m.lane}</td>
+                        <td class="py-3 px-2 whitespace-nowrap text-xs">
+                            <span class="text-gray-400">${m.mmrBefore}</span>
+                            <span class="mx-1 text-gray-600">→</span>
+                            <span class="font-extrabold text-white">${m.mmrAfter}</span>
+                            <span class="ml-1 font-bold ${deltaClass}">(${m.mmrDelta >= 0 ? '+' : ''}${m.mmrDelta})</span>
+                        </td>
+                        <td class="py-3 px-2 text-xs text-gray-400">${m.duration || '-'}</td>
+                        <td class="py-3 px-2 text-xs text-gray-400 max-w-[160px] truncate" title="${(m.note || '').replace(/"/g, '&quot;')}">${m.note || '-'}</td>
+                        <td class="py-3 px-2 text-right whitespace-nowrap">
+                            <button type="button" onclick="openMatchModal('${m.id}')" class="p-1.5 text-purple-400 hover:text-white hover:bg-purple-600/40 rounded-lg transition-colors" title="Edit">
+                                <i class="ph-bold ph-pencil-simple"></i>
+                            </button>
+                            <button type="button" onclick="confirmDeleteMatch('${m.id}')" class="p-1.5 text-rose-400 hover:text-white hover:bg-rose-600/40 rounded-lg transition-colors" title="Padam">
+                                <i class="ph-bold ph-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Paparan Kad Mobile
+            cards.innerHTML = filtered.map(m => {
+                const isWin = m.result === 'WIN';
+                const deltaClass = m.mmrDelta >= 0 ? 'text-emerald-400' : 'text-rose-400';
+                return `
+                    <div class="bg-obsidian/80 border ${isWin ? 'border-emerald-500/25' : 'border-rose-500/25'} rounded-xl p-3.5 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-xs font-bold text-gray-500">#${m.gameNum}</span>
+                                <span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold ${isWin ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}">${m.result}</span>
+                                ${getMedalBadge(m.medal)}
+                            </div>
+                            <span class="text-[11px] text-gray-400 shrink-0">${m.date}</span>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2 text-center bg-surface/60 rounded-lg p-2">
+                            <div>
+                                <div class="text-[10px] text-gray-400">K / D / A</div>
+                                <div class="text-xs font-bold text-white">${m.kills}/${m.deaths}/${m.assists}</div>
+                                <div class="text-[10px] text-fuchsia-400">KDA ${calcKDA(m.kills, m.deaths, m.assists)}</div>
+                            </div>
+                            <div>
+                                <div class="text-[10px] text-gray-400">Rating / Lane</div>
+                                <div class="text-xs font-bold text-amber-300">${Number(m.rating).toFixed(1)}</div>
+                                <div class="text-[10px] text-gray-300">${m.lane}</div>
+                            </div>
+                            <div>
+                                <div class="text-[10px] text-gray-400">MMR</div>
+                                <div class="text-xs font-extrabold text-white">${m.mmrAfter}</div>
+                                <div class="text-[10px] font-bold ${deltaClass}">${m.mmrDelta >= 0 ? '+' : ''}${m.mmrDelta}</div>
+                            </div>
+                        </div>
+
+                        ${m.note ? `<p class="text-[11px] text-gray-300 italic">"${m.note}"</p>` : ''}
+
+                        <div class="flex items-center justify-between pt-1 border-t border-purple-500/10">
+                            <span class="text-[11px] text-gray-400"><i class="ph ph-clock mr-1"></i>${m.duration || '-'}</span>
+                            <div class="flex gap-2">
+                                <button type="button" onclick="openMatchModal('${m.id}')" class="px-2.5 py-1 rounded-lg bg-purple-600/20 text-purple-300 text-xs font-semibold">Edit</button>
+                                <button type="button" onclick="confirmDeleteMatch('${m.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600/20 text-rose-300 text-xs font-semibold">Padam</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==================== MODAL LOGIK ====================
+        function setResult(res) {
+            document.getElementById('input-result').value = res;
+            const winBtn = document.getElementById('btn-win');
+            const loseBtn = document.getElementById('btn-lose');
+            if (res === 'WIN') {
+                winBtn.className = 'py-2 rounded-xl text-sm font-extrabold border-2 transition-all border-emerald-500 bg-emerald-500/20 text-emerald-400';
+                loseBtn.className = 'py-2 rounded-xl text-sm font-extrabold border-2 transition-all border-gray-700 bg-obsidian text-gray-400';
+            } else {
+                loseBtn.className = 'py-2 rounded-xl text-sm font-extrabold border-2 transition-all border-rose-500 bg-rose-500/20 text-rose-400';
+                winBtn.className = 'py-2 rounded-xl text-sm font-extrabold border-2 transition-all border-gray-700 bg-obsidian text-gray-400';
+            }
+            autoDetectMedal();
+        }
+
+        // Auto-kesan medal daripada Rating, Keputusan (WIN/LOSE) & togol MVP Pasukan
+        function autoDetectMedal() {
+            const ratingRaw = document.getElementById('input-rating').value;
+            const hintEl = document.getElementById('medal-auto-hint');
+            if (ratingRaw === '' || isNaN(parseFloat(ratingRaw))) {
+                hintEl.textContent = 'Auto-kesan: Masukkan rating';
+                return;
+            }
+
+            const rating = parseFloat(ratingRaw);
+            const result = document.getElementById('input-result').value;
+            const isMVP = document.getElementById('input-is-mvp').checked;
+
+            let detected = 'Bronze';
+            let rangeLabel = '3.0–4.0';
+
+            if (isMVP) {
+                if (result === 'LOSE' && rating >= 6.6) {
+                    detected = 'MVP Loss';
+                    rangeLabel = 'LOSE, 6.6+';
+                } else if (result === 'WIN' && rating >= 10.1) {
+                    detected = 'Supreme MVP';
+                    rangeLabel = 'WIN, 10.1+';
+                } else if (result === 'WIN' && rating <= 10.0) {
+                    detected = 'MVP';
+                    rangeLabel = 'WIN, ≤10.0';
+                } else if (rating >= 4.1) {
+                    detected = 'Silver';
+                    rangeLabel = '4.1–7.0';
+                } else {
+                    detected = 'Bronze';
+                    rangeLabel = '≤4.0';
+                }
+            } else {
+                if (rating >= 10.1) {
+                    detected = 'Supreme';
+                    rangeLabel = '10.1+';
+                } else if (rating >= 7.1) {
+                    detected = 'Gold';
+                    rangeLabel = '7.1–10.0';
+                } else if (rating >= 4.1) {
+                    detected = 'Silver';
+                    rangeLabel = '4.1–7.0';
+                } else {
+                    detected = 'Bronze';
+                    rangeLabel = '≤4.0';
+                }
+            }
+
+            document.getElementById('input-medal').value = detected;
+            hintEl.textContent = `Auto-kesan: ${detected} (${rangeLabel})`;
+        }
+
+        function updateLivePreviews() {
+            const k = document.getElementById('input-kills').value || 0;
+            const d = document.getElementById('input-deaths').value || 0;
+            const a = document.getElementById('input-assists').value || 0;
+            document.getElementById('live-kda').textContent = `KDA: ${calcKDA(k, d, a)}`;
+
+            const before = parseInt(document.getElementById('input-mmr-before').value, 10) || 0;
+            const delta = parseInt(document.getElementById('input-mmr-delta').value, 10) || 0;
+            const after = before + delta;
+            const afterEl = document.getElementById('live-mmr-after');
+            afterEl.textContent = after.toLocaleString();
+            afterEl.className = `text-sm font-extrabold ${delta >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+        }
+
+        function openMatchModal(editId = null) {
+            const form = document.getElementById('match-form');
+            form.reset();
+            clearScreenshotPreview();
+
+            if (editId) {
+                const m = matches.find(x => x.id === editId);
+                if (!m) return;
+                document.getElementById('modal-title').innerHTML = '<i class="ph-fill ph-pencil-simple text-purple-400"></i> Kemas Kini Rekod';
+                document.getElementById('edit-id').value = m.id;
+                document.getElementById('input-date').value = m.date;
+                document.getElementById('input-kills').value = m.kills;
+                document.getElementById('input-deaths').value = m.deaths;
+                document.getElementById('input-assists').value = m.assists;
+                document.getElementById('input-rating').value = m.rating;
+                document.getElementById('input-is-mvp').checked = ['Supreme MVP', 'MVP', 'MVP Loss'].includes(m.medal);
+                setResult(m.result);
+                document.getElementById('input-medal').value = m.medal;
+                document.getElementById('input-lane').value = m.lane;
+                document.getElementById('input-mmr-before').value = m.mmrBefore;
+                document.getElementById('input-mmr-delta').value = m.mmrDelta;
+                document.getElementById('input-duration').value = m.duration || '';
+                document.getElementById('input-note').value = m.note || '';
+                document.getElementById('medal-auto-hint').textContent = `Medal semasa: ${m.medal}`;
+            } else {
+                document.getElementById('modal-title').innerHTML = '<i class="ph-fill ph-plus-circle text-purple-400"></i> Rekod Game Baru';
+                document.getElementById('edit-id').value = '';
+                document.getElementById('input-is-mvp').checked = false;
+                setResult('WIN');
+                document.getElementById('input-date').value = new Date().toISOString().split('T')[0];
+                // Auto-isi MMR Sebelum daripada game terakhir
+                if (matches.length > 0) {
+                    document.getElementById('input-mmr-before').value = matches[matches.length - 1].mmrAfter;
+                }
+                document.getElementById('medal-auto-hint').textContent = 'Auto-kesan: Masukkan rating';
+            }
+            updateLivePreviews();
+            const modal = document.getElementById('match-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeMatchModal() {
+            const modal = document.getElementById('match-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveMatch(e) {
+            e.preventDefault();
+            const editId = document.getElementById('edit-id').value;
+            const mmrBefore = parseInt(document.getElementById('input-mmr-before').value, 10) || 0;
+            const mmrDelta = parseInt(document.getElementById('input-mmr-delta').value, 10) || 0;
+
+            const record = {
+                id: editId || 'm_' + Date.now(),
+                result: document.getElementById('input-result').value,
+                date: document.getElementById('input-date').value,
+                kills: parseInt(document.getElementById('input-kills').value, 10) || 0,
+                deaths: parseInt(document.getElementById('input-deaths').value, 10) || 0,
+                assists: parseInt(document.getElementById('input-assists').value, 10) || 0,
+                rating: parseFloat(document.getElementById('input-rating').value) || 0,
+                medal: document.getElementById('input-medal').value,
+                lane: document.getElementById('input-lane').value,
+                mmrBefore: mmrBefore,
+                mmrDelta: mmrDelta,
+                mmrAfter: mmrBefore + mmrDelta,
+                duration: document.getElementById('input-duration').value.trim(),
+                note: document.getElementById('input-note').value.trim()
+            };
+
+            if (editId) {
+                const idx = matches.findIndex(x => x.id === editId);
+                if (idx !== -1) matches[idx] = record;
+                showToast('Rekod perlawanan berjaya dikemas kini!');
+            } else {
+                matches.push(record);
+                showToast('Game baru berjaya direkodkan!');
+            }
+
+            persistData();
+            closeMatchModal();
+            renderAll();
+        }
+
+        // Pratonton Screenshot (Sesi sahaja)
+        function previewScreenshot(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('screenshot-preview').src = e.target.result;
+                document.getElementById('screenshot-preview-container').classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearScreenshotPreview() {
+            document.getElementById('input-screenshot').value = '';
+            document.getElementById('screenshot-preview').src = '';
+            document.getElementById('screenshot-preview-container').classList.add('hidden');
+        }
+
+        // Modal Pengesahan Delete / Reset
+        function openConfirmModal(title, desc, btnText, callback) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-desc').textContent = desc;
+            document.getElementById('confirm-action-btn').textContent = btnText;
+            confirmCallback = callback;
+            document.getElementById('confirm-action-btn').onclick = () => {
+                if (confirmCallback) confirmCallback();
+                closeConfirmModal();
+            };
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmDeleteMatch(id) {
+            openConfirmModal(
+                'Padam Rekod Game?',
+                'Adakah anda pasti mahu memadam rekod perlawanan ini?',
+                'Ya, Padam',
+                () => {
+                    matches = matches.filter(m => m.id !== id);
+                    persistData();
+                    renderAll();
+                    showToast('Rekod telah dipadam.');
+                }
+            );
+        }
+
+        function openResetConfirm() {
+            openConfirmModal(
+                'Kosongkan Semua Data?',
+                'Semua log perlawanan Guinevere anda akan dipadam secara kekal.',
+                'Kosongkan Semua',
+                () => {
+                    matches = [];
+                    persistData();
+                    renderAll();
+                    showToast('Semua data telah dikosongkan.');
+                }
+            );
+        }
+
+        // ==================== EKSPORT / IMPORT DATA ====================
+        function exportJSON() {
+            const payload = {
+                targetMMR: targetMMR,
+                exportedAt: new Date().toISOString(),
+                matches: matches
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `guinevere-tracker-${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Fail JSON berjaya dieksport!');
+        }
+
+        function importJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (Array.isArray(data.matches)) {
+                        matches = data.matches;
+                        if (data.targetMMR) {
+                            targetMMR = parseInt(data.targetMMR, 10);
+                            localStorage.setItem(STORAGE_KEY_TARGET, targetMMR);
+                            document.getElementById('target-mmr-input').value = targetMMR;
+                        }
+                        persistData();
+                        renderAll();
+                        showToast(`Berjaya import ${matches.length} rekod game!`);
+                    } else {
+                        throw new Error('Format JSON tidak sah');
+                    }
+                } catch (err) {
+                    showToast('Gagal membaca fail JSON. Pastikan format betul.', true);
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        function exportCSV() {
+            if (matches.length === 0) {
+                showToast('Tiada data untuk dieksport ke CSV.', true);
+                return;
+            }
+            const headers = ['Game #', 'Tarikh', 'Keputusan', 'Kills', 'Deaths', 'Assists', 'KDA', 'Rating', 'Medal', 'Lane', 'MMR Sebelum', 'MMR +/-', 'MMR Selepas', 'Durasi', 'Catatan'];
+            const rows = matches.map((m, idx) => [
+                idx + 1, m.date, m.result, m.kills, m.deaths, m.assists,
+                calcKDA(m.kills, m.deaths, m.assists), m.rating, m.medal, m.lane,
+                m.mmrBefore, m.mmrDelta, m.mmrAfter, m.duration || '', `"${(m.note || '').replace(/"/g, '""')}"`
+            ]);
+            const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `guinevere-tracker-${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Fail CSV berjaya dieksport!');
+        }
+    </script>
+</body>
+</html>
